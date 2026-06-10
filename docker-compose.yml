@@ -1,0 +1,49 @@
+services:
+  comfyui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DEVICE: cuda
+        # PYTORCH_CUDA_INDEX: https://download.pytorch.org/whl/cu130
+    image: comfyui:local
+    container_name: comfyui
+    ports:
+      - "${COMFYUI_PORT:-8188}:8188"
+    volumes:
+      - ./models:/app/models
+      - ./input:/app/input
+      - ./output:/app/output
+      - ./custom_nodes:/app/custom_nodes
+      - ./user:/app/user
+      # Optional: mount extra model path config
+      # - ./extra_model_paths.yaml:/app/extra_model_paths.yaml:ro
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    gpus: all
+    restart: unless-stopped
+    # Uncomment to enable ComfyUI-Manager:
+    # command: ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188", "--enable-manager"]
+
+  # CPU-only variant (no GPU required). Start with:
+  #   docker compose --profile cpu up -d
+  comfyui-cpu:
+    profiles: [cpu]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DEVICE: cpu
+    image: comfyui:cpu
+    container_name: comfyui-cpu
+    ports:
+      - "${COMFYUI_PORT:-8188}:8188"
+    volumes:
+      - ./models:/app/models
+      - ./input:/app/input
+      - ./output:/app/output
+      - ./custom_nodes:/app/custom_nodes
+      - ./user:/app/user
+    command: ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188", "--cpu"]
+    restart: unless-stopped
